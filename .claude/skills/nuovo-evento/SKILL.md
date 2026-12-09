@@ -1,6 +1,6 @@
 ---
 name: nuovo-evento
-description: Aggiunge uno o più eventi a Visit Camaiore partendo da una descrizione, un volantino, un testo o un link. Usala quando l'utente chiede di inserire, caricare o creare un evento (sagra, mercato, concerto, festa, mostra…) sul sito.
+description: Aggiunge o modifica eventi di Visit Camaiore partendo da una descrizione, un volantino, un testo o un link. Usala quando l'utente chiede di inserire, caricare, creare o modificare un evento (sagra, mercato, concerto, festa, mostra…) sul sito.
 ---
 
 # Nuovo evento su Visit Camaiore
@@ -70,6 +70,10 @@ Facoltativi:
   "price": "Ingresso libero"
 }
 ```
+
+## Modificare un evento esistente
+
+Con l'`id` dell'evento (da `--list` o dall'indirizzo `/luoghi/<id>`), scrivi un JSON con `id` e **solo i campi da cambiare**, poi `npm run event:add -- --update /percorso/modifica.json`. I campi lasciati fuori restano com'erano; `null` svuota un campo facoltativo (`endsAt`, `address`, `website`, `organizer`, `price`, `recurrence`, …). `category`, immagine, galleria e link si cambiano solo dal backoffice. Anche qui mostra prima un riepilogo delle modifiche e chiedi conferma.
 
 ## Errori
 

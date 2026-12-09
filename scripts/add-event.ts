@@ -4,6 +4,7 @@
  *   npm run event:add -- --list            event categories and upcoming events
  *   npm run event:add -- evento.json       adds the event in the file (or a JSON array of events)
  *   npm run event:add -- -                 reads the JSON from stdin
+ *   npm run event:add -- --update file.json  changes events by `id`: only the fields in the file
  *
  * Reads EVENTS_API_URL (default http://localhost:3000) and EVENTS_API_TOKEN from .env.local.
  * The fields are described in .claude/skills/nuovo-evento/SKILL.md.
@@ -17,13 +18,14 @@ if (!token) {
   process.exit(1)
 }
 
-const arg = process.argv[2]
+const update = process.argv[2] === '--update'
+const arg = process.argv[update ? 3 : 2]
 if (!arg) {
-  console.error('Uso: npm run event:add -- --list | <file.json> | -')
+  console.error('Uso: npm run event:add -- --list | [--update] <file.json> | -')
   process.exit(1)
 }
 
-async function call(method: 'GET' | 'POST', body?: unknown) {
+async function call(method: 'GET' | 'POST' | 'PATCH', body?: unknown) {
   const response = await fetch(`${base}/api/events`, {
     method,
     headers: { authorization: `Bearer ${token}`, ...(body !== undefined && { 'content-type': 'application/json' }) },
@@ -47,12 +49,13 @@ const events = Array.isArray(parsed) ? parsed : [parsed]
 
 let failed = 0
 for (const event of events) {
-  const { ok, data } = await call('POST', event)
-  const name = (event as { name?: string }).name ?? '(senza nome)'
-  if (ok) console.log(`✓ ${name}: ${data.published ? 'pubblicato' : 'bozza'}${data.onMap ? '' : ', non in mappa'}\n  ${data.page}\n  modifica: ${data.edit}`)
+  const { ok, data } = await call(update ? 'PATCH' : 'POST', event)
+  const { name, id } = event as { name?: string; id?: string }
+  const label = name ?? id ?? '(senza nome)'
+  if (ok) console.log(`✓ ${label}${update ? ' aggiornato' : ''}: ${data.published ? 'pubblicato' : 'bozza'}${data.onMap ? '' : ', non in mappa'}\n  ${data.page}\n  modifica: ${data.edit}`)
   else {
     failed++
-    console.log(`✗ ${name}: ${data.error}`)
+    console.log(`✗ ${label}: ${data.error}`)
   }
 }
 process.exit(failed ? 1 : 0)

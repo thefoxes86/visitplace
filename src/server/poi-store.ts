@@ -40,6 +40,14 @@ export async function insertPoi(input: PoiInput) {
   return { id: data.id }
 }
 
+/** Checks a place against its category and saves the changes. Used by the admin and /api/events. */
+export async function updateStoredPoi(input: PoiInput) {
+  const { id, ...data } = await validateForCategory(input)
+  const updated = await db.update(pois).set(data).where(eq(pois.id, id)).returning({ id: pois.id })
+  if (!updated.length) throw new Error('Contenuto non trovato')
+  return { id }
+}
+
 /** `base` if no place uses it, otherwise the first free among base-2, base-3… */
 export async function freePoiId(base: string) {
   const taken = new Set((await db.select({ id: pois.id }).from(pois).where(like(pois.id, `${base}%`))).map((p) => p.id))

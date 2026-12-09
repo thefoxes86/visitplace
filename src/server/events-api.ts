@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 
-import { and, asc, gte, inArray, isNotNull, or } from 'drizzle-orm'
+import { and, asc, eq, gte, inArray, isNotNull, or } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db } from '#/db'
@@ -10,15 +10,16 @@ import { MONTH_WEEKS, RECURRENCE_IDS, parseWallTime, startOfDay } from '#/lib/ev
 import { photoCreditSchema } from '#/lib/media'
 import { slugify } from '#/lib/poi-input'
 import { absoluteUrl } from '#/lib/seo'
-import { freePoiId, insertPoi } from '#/server/poi-store'
+import { freePoiId, insertPoi, updateStoredPoi } from '#/server/poi-store'
 
 /**
  * /api/events, server only. Adds events from outside the backoffice, e.g. `npm run event:add` driven by Claude.
  *
  * - GET: the event categories and the upcoming events, to choose a category and avoid doubles.
  * - POST: a new event, as a draft unless `published` is true. Same checks as the admin form.
+ * - PATCH: changes to an event, by `id`: only the fields sent change; null clears an optional one.
  *
- * Both need `Authorization: Bearer <EVENTS_API_TOKEN>`; without that variable the API is off.
+ * All need `Authorization: Bearer <EVENTS_API_TOKEN>`; without that variable the API is off.
  */
 
 /** Centre of Camaiore: where an event without coordinates goes, kept off the map. */
@@ -70,6 +71,43 @@ const eventInput = z.object({
 
 export type EventApiInput = z.input<typeof eventInput>
 
+/** Optional text in a change: null or "" clears it, left out keeps it. */
+const clearableText = z
+  .string()
+  .trim()
+  .nullable()
+  .optional()
+  .transform((value) => (value === undefined ? undefined : value || null))
+
+const eventPatch = z.object({
+  id: z.string().min(1),
+  extraCategories: z.array(z.string().min(1)).max(20).optional(),
+  name: z.string().trim().min(1).optional(),
+  summary: z.string().trim().min(1).max(160).optional(),
+  description: z.string().trim().min(1).optional(),
+  area: z.string().trim().min(1).optional(),
+  startsAt: wallTime.optional(),
+  endsAt: wallTime.nullable().optional(),
+  allDay: z.boolean().optional(),
+  recurrence: z.enum(RECURRENCE_IDS).nullable().optional(),
+  recurrenceUntil: wallTime.nullable().optional(),
+  recurrenceWeeks: z.array(z.number().int().refine((week) => (MONTH_WEEKS as readonly number[]).includes(week))).optional(),
+  lat: z.number().min(-90).max(90).optional(),
+  lon: z.number().min(-180).max(180).optional(),
+  address: clearableText,
+  website: z.url({ protocol: /^https?$/ }).nullable().optional(),
+  organizer: clearableText,
+  price: clearableText,
+  booking: z.boolean().optional(),
+  featured: z.boolean().optional(),
+  published: z.boolean().optional(),
+})
+
+export type EventApiPatch = z.input<typeof eventPatch>
+
+const issues = (error: z.ZodError) =>
+  Response.json({ error: error.issues.map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`).join('; ') }, { status: 400 })
+
 const SHA = (value: string) => createHash('sha256').update(value).digest()
 
 /** Null when the request carries the token, otherwise the response refusing it. */
@@ -116,9 +154,7 @@ export async function listEvents() {
 
 export async function createEvent(request: Request) {
   const parsed = eventInput.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) {
-    return Response.json({ error: parsed.error.issues.map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`).join('; ') }, { status: 400 })
-  }
+  if (!parsed.success) return issues(parsed.error)
   const event = parsed.data
   const cats = await eventCategories()
   const category = cats.find((c) => c.id === event.category)
@@ -178,4 +214,50 @@ export async function createEvent(request: Request) {
   } catch (error) {
     return Response.json({ error: error instanceof Error ? error.message : 'Salvataggio non riuscito' }, { status: 400 })
   }
+}
+
+/** The stored details with the changes: left out keeps a value, null removes it. */
+function mergeDetails(stored: Record<string, string | number | boolean>, changes: Record<string, string | boolean | null | undefined>) {
+  const details = { ...stored }
+  for (const [key, value] of Object.entries(changes)) {
+    if (value === null) delete details[key]
+    else if (value !== undefined) details[key] = value
+  }
+  return details
+}
+
+export async function updateEvent(request: Request) {
+  const parsed = eventPatch.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) return issues(parsed.error)
+  const { id, organizer, price, booking, lat, lon, ...change } = parsed.data
+  if ((lat === undefined) !== (lon === undefined)) return Response.json({ error: 'lat e lon vanno mandate insieme' }, { status: 400 })
+
+  const [current] = await db.select().from(pois).where(eq(pois.id, id))
+  const category = (await eventCategories()).find((c) => c.id === current?.category)
+  if (!current || !category) return Response.json({ error: `Nessun evento con id "${id}"` }, { status: 404 })
+
+  // Left out: unchanged. Dates of all-day events start at midnight, as in the admin.
+  const allDay = change.allDay ?? current.allDay
+  const day = (date: Date | null | undefined) => (date && allDay ? startOfDay(date) : date)
+  const { createdAt: _created, updatedAt: _updated, ...stored } = current
+  try {
+    await updateStoredPoi({
+      ...stored,
+      ...Object.fromEntries(Object.entries(change).filter(([, value]) => value !== undefined)),
+      startsAt: day(change.startsAt ?? current.startsAt) ?? null,
+      endsAt: change.endsAt === undefined ? day(current.endsAt) ?? null : (day(change.endsAt) ?? null),
+      allDay,
+      ...(lat !== undefined && lon !== undefined && { lat, lon, showOnMap: true }),
+      details: mergeDetails(current.details, { organizer, price, booking }),
+    })
+  } catch (error) {
+    return Response.json({ error: error instanceof Error ? error.message : 'Salvataggio non riuscito' }, { status: 400 })
+  }
+  return Response.json({
+    id,
+    published: change.published ?? current.published,
+    onMap: lat !== undefined || current.showOnMap,
+    page: absoluteUrl(`/luoghi/${id}`),
+    edit: absoluteUrl(`/admin/${category.slug}/${id}`),
+  })
 }

@@ -6,7 +6,7 @@ import { db } from '#/db'
 import { categories, pois } from '#/db/schema'
 import { hiddenIds } from '#/lib/category-tree'
 import { poiInput } from '#/lib/poi-input'
-import { insertPoi, validateForCategory } from '#/server/poi-store'
+import { insertPoi, updateStoredPoi } from '#/server/poi-store'
 import { requireEditor } from '#/server/session'
 
 import type { Poi } from '#/data/pois'
@@ -91,12 +91,7 @@ export const createPoi = createServerFn({ method: 'POST' })
 export const updatePoi = createServerFn({ method: 'POST' })
   .middleware([requireEditor])
   .validator(poiInput)
-  .handler(async ({ data: input }) => {
-    const { id, ...data } = await validateForCategory(input)
-    const updated = await db.update(pois).set(data).where(eq(pois.id, id)).returning({ id: pois.id })
-    if (!updated.length) throw new Error('Contenuto non trovato')
-    return { id }
-  })
+  .handler(({ data }) => updateStoredPoi(data))
 
 export const deletePoi = createServerFn({ method: 'POST' })
   .middleware([requireEditor])
