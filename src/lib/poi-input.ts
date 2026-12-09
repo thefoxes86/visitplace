@@ -38,8 +38,8 @@ const poiFields = z.object({
   recurrence: z.enum(RECURRENCE_IDS).nullable(),
   recurrenceUntil: z.date().nullable(),
   recurrenceWeeks: z.array(z.number().int().refine((week) => (MONTH_WEEKS as readonly number[]).includes(week), 'Settimana non valida')),
-  /** For weekly and monthly-by-week events: the days of the week, 0 Sunday. */
-  recurrenceDays: z.array(z.number().int().min(0, 'Giorno non valido').max(6, 'Giorno non valido')).max(7),
+  /** For weekly and monthly-by-week events: the days of the week, 0 Sunday. Missing from forms opened before it existed. */
+  recurrenceDays: z.array(z.number().int().min(0, 'Giorno non valido').max(6, 'Giorno non valido')).max(7).default([]),
   gallery: gallerySchema,
   links: linksSchema,
   track: trackSchema.nullable(),
