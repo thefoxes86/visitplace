@@ -25,6 +25,9 @@ export const RECURRENCE_IDS = Object.keys(RECURRENCES) as [RecurrenceId, ...Recu
 export const LAST_WEEK = -1
 export const MONTH_WEEKS = [1, 2, 3, 4, LAST_WEEK] as const
 
+/** Days of the week, Monday first as on Italian calendars: 0 is Sunday, as in Date. */
+export const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0] as const
+
 /** Which week of its month the date's weekday is: the 2nd Saturday is 2. */
 export const weekOfMonth = (date: Date) => Math.ceil(toWallClock(date).day / 7)
 
@@ -37,9 +40,14 @@ export interface EventDates {
   recurrence: RecurrenceId | null
   /** Last day a repetition can start on; null repeats forever. */
   recurrenceUntil: Date | null
-  /** For `monthlyWeekday`: the weeks of the month (MONTH_WEEKS) on the weekday of `startsAt`. */
+  /** For `monthlyWeekday`: the weeks of the month (MONTH_WEEKS). */
   recurrenceWeeks: number[]
+  /** For `weekly` and `monthlyWeekday`: the days of the week (0 Sunday); the day of `startsAt` is always one of them. */
+  recurrenceDays: number[]
 }
+
+/** The days of the week the event repeats on, the day of its start included. */
+const repeatDays = (event: EventDates & { startsAt: Date }) => [...new Set([weekday(event.startsAt), ...event.recurrenceDays])]
 
 /** One time the event takes place. */
 export interface Occurrence {
@@ -138,9 +146,8 @@ function nthWeekday(year: number, month: number, day: number, week: number) {
 }
 
 /** The time `n` repetitions later; on the 31st, a monthly event falls on the last day of shorter months. */
-function repeat(w: WallClock, recurrence: Exclude<RecurrenceId, 'monthlyWeekday'>, n: number): WallClock {
+function repeat(w: WallClock, recurrence: 'daily' | 'monthly' | 'yearly', n: number): WallClock {
   if (recurrence === 'daily') return { ...w, day: w.day + n }
-  if (recurrence === 'weekly') return { ...w, day: w.day + 7 * n }
   const months = w.month + (recurrence === 'monthly' ? n : 12 * n)
   const year = w.year + Math.floor(months / 12)
   const month = months % 12
@@ -160,20 +167,28 @@ function occurrenceAt(event: EventDates & { startsAt: Date }, start: Date): Occu
 
 const firstOccurrence = (event: EventDates & { startsAt: Date }) => occurrenceAt(event, event.startsAt)
 
-/** When the repetitions start, in order, from the `skip`-th step on (a step is a repetition, or a month for `monthlyWeekday`). */
+/** When the repetitions start, in order, from the `skip`-th step on (a step is a repetition, a week for `weekly`, a month for `monthlyWeekday`). */
 function* repetitionStarts(event: EventDates & { startsAt: Date; recurrence: RecurrenceId }, skip: number): Generator<Date> {
   const w = toWallClock(event.startsAt)
+  if (event.recurrence === 'weekly') {
+    // Days after the start's within its week: Saturday then Sunday is 0, 1.
+    const start = weekday(event.startsAt)
+    const offsets = repeatDays(event)
+      .map((day) => (day - start + 7) % 7)
+      .sort((a, b) => a - b)
+    for (let n = skip; ; n++) for (const offset of offsets) yield fromWallClock({ ...w, day: w.day + 7 * n + offset })
+  }
   if (event.recurrence !== 'monthlyWeekday') {
     for (let n = skip; ; n++) yield n === 0 ? event.startsAt : fromWallClock(repeat(w, event.recurrence, n))
   }
-  const day = weekday(event.startsAt)
+  const weekdays = repeatDays(event)
   // Without weeks, the one of the first date.
   const weeks = event.recurrenceWeeks.length ? event.recurrenceWeeks : [weekOfMonth(event.startsAt)]
   for (let m = skip; ; m++) {
     const months = w.month + m
     const year = w.year + Math.floor(months / 12)
     const month = months % 12
-    const days = [...new Set(weeks.map((week) => nthWeekday(year, month, day, week)))].sort((a, b) => a - b)
+    const days = [...new Set(weeks.flatMap((week) => weekdays.map((day) => nthWeekday(year, month, day, week))))].sort((a, b) => a - b)
     for (const d of days) {
       const start = fromWallClock({ ...w, year, month, day: d })
       // Days of the first month before the first date don't count.
@@ -265,25 +280,37 @@ const ORDINALS: Record<number, [masculine: string, feminine: string]> = {
 /** "primo, terzo e ultimo" */
 const listWords = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} e ${words.at(-1)}`)
 
-/** "primo e terzo sabato", "ultima domenica": `day` is 0 for Sunday. */
-export function formatMonthWeeks(weeks: number[], day: number) {
-  const name = new Date(Date.UTC(2026, 0, 4 + day)).toLocaleDateString('it-IT', { weekday: 'long', timeZone: 'UTC' })
-  const feminine = day === 0 // la domenica
+/** "sabato", "domenica": `day` is 0 for Sunday. */
+export const weekdayName = (day: number) => new Date(Date.UTC(2026, 0, 4 + day)).toLocaleDateString('it-IT', { weekday: 'long', timeZone: 'UTC' })
+
+/** In calendar order, Monday first. */
+const sortDays = (days: number[]) => WEEK_DAYS.filter((day) => days.includes(day))
+
+/** "sabato e domenica" */
+export const formatWeekdays = (days: number[]) => listWords(sortDays(days).map(weekdayName))
+
+/** "primo e terzo sabato", "ultima domenica", "primo sabato e prima domenica": days are 0 for Sunday. */
+export function formatMonthWeeks(weeks: number[], days: number | number[]) {
   const sorted = MONTH_WEEKS.filter((week) => weeks.includes(week))
-  return `${listWords(sorted.map((week) => ORDINALS[week][feminine ? 1 : 0]))} ${name}`
+  return listWords(
+    sortDays(typeof days === 'number' ? [days] : days).map((day) => {
+      const feminine = day === 0 // la domenica
+      return `${listWords(sorted.map((week) => ORDINALS[week][feminine ? 1 : 0]))} ${weekdayName(day)}`
+    }),
+  )
 }
 
 /** "Ogni sabato, fino al 30 settembre 2026" */
 export function formatRecurrence(event: EventDates) {
   if (!event.startsAt || !event.recurrence) return null
   const start = event.startsAt
-  const day = weekday(start)
+  const days = repeatDays({ ...event, startsAt: start })
   const weeks = event.recurrenceWeeks.length ? event.recurrenceWeeks : [weekOfMonth(start)]
   const rule = {
     daily: 'Ogni giorno',
-    weekly: `Ogni ${start.toLocaleDateString('it-IT', { weekday: 'long', timeZone: TIME_ZONE })}`,
+    weekly: `Ogni ${formatWeekdays(days)}`,
     monthly: `Ogni mese, il giorno ${start.toLocaleDateString('it-IT', { day: 'numeric', timeZone: TIME_ZONE })}`,
-    monthlyWeekday: `Ogni ${formatMonthWeeks(weeks, day)} del mese`,
+    monthlyWeekday: `Ogni ${formatMonthWeeks(weeks, days)} del mese`,
     yearly: `Ogni anno, il ${start.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: TIME_ZONE })}`,
   }[event.recurrence]
   return event.recurrenceUntil ? `${rule}, fino al ${dayFormat.format(event.recurrenceUntil)}` : rule

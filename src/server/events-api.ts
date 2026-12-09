@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { db } from '#/db'
 import { categories, pois } from '#/db/schema'
 import { categoryType } from '#/lib/category-types'
-import { MONTH_WEEKS, RECURRENCE_IDS, parseWallTime, startOfDay } from '#/lib/event-dates'
+import { MONTH_WEEKS, RECURRENCE_IDS, nextOccurrence, parseWallTime, startOfDay } from '#/lib/event-dates'
 import { photoCreditSchema } from '#/lib/media'
 import { slugify } from '#/lib/poi-input'
 import { absoluteUrl } from '#/lib/seo'
@@ -56,6 +56,7 @@ const eventInput = z.object({
   recurrence: z.enum(RECURRENCE_IDS).optional(),
   recurrenceUntil: wallTime.optional(),
   recurrenceWeeks: z.array(z.number().int().refine((week) => (MONTH_WEEKS as readonly number[]).includes(week))).default([]),
+  recurrenceDays: z.array(z.number().int().min(0).max(6)).max(7).default([]),
   lat: z.number().min(-90).max(90).optional(),
   lon: z.number().min(-180).max(180).optional(),
   address: optionalText,
@@ -92,6 +93,7 @@ const eventPatch = z.object({
   recurrence: z.enum(RECURRENCE_IDS).nullable().optional(),
   recurrenceUntil: wallTime.nullable().optional(),
   recurrenceWeeks: z.array(z.number().int().refine((week) => (MONTH_WEEKS as readonly number[]).includes(week))).optional(),
+  recurrenceDays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
   lat: z.number().min(-90).max(90).optional(),
   lon: z.number().min(-180).max(180).optional(),
   address: clearableText,
@@ -136,7 +138,19 @@ export async function listEvents() {
   const today = startOfDay(new Date())
   const upcoming = cats.length
     ? await db
-        .select({ id: pois.id, name: pois.name, category: pois.category, startsAt: pois.startsAt, published: pois.published })
+        .select({
+          id: pois.id,
+          name: pois.name,
+          category: pois.category,
+          published: pois.published,
+          startsAt: pois.startsAt,
+          endsAt: pois.endsAt,
+          allDay: pois.allDay,
+          recurrence: pois.recurrence,
+          recurrenceUntil: pois.recurrenceUntil,
+          recurrenceWeeks: pois.recurrenceWeeks,
+          recurrenceDays: pois.recurrenceDays,
+        })
         .from(pois)
         .where(
           and(
@@ -149,7 +163,12 @@ export async function listEvents() {
         )
         .orderBy(asc(pois.startsAt))
     : []
-  return Response.json({ categories: cats.map(({ slug: _slug, ...c }) => c), upcoming })
+  // Repeating events whose last time is past are over too.
+  const next = upcoming.flatMap(({ id, name, category, published, ...dates }) => {
+    const occurrence = nextOccurrence(dates)
+    return occurrence ? [{ id, name, category, published, next: occurrence.start }] : []
+  })
+  return Response.json({ categories: cats.map(({ slug: _slug, ...c }) => c), upcoming: next })
 }
 
 export async function createEvent(request: Request) {
@@ -191,6 +210,7 @@ export async function createEvent(request: Request) {
       recurrence: event.recurrence ?? null,
       recurrenceUntil: event.recurrenceUntil ?? null,
       recurrenceWeeks: event.recurrenceWeeks,
+      recurrenceDays: event.recurrenceDays,
       gallery: [],
       links: [],
       track: null,

@@ -168,6 +168,8 @@ export const pois = pgTable(
     recurrenceUntil: timestamp('recurrence_until'),
     /** Events repeating `monthlyWeekday`: the weeks of the month, 1–4 and -1 for the last. */
     recurrenceWeeks: integer('recurrence_weeks').array().notNull().default([]),
+    /** Events repeating `weekly` or `monthlyWeekday`: the days of the week, 0 Sunday to 6 Saturday; empty is the day of `startsAt`. */
+    recurrenceDays: integer('recurrence_days').array().notNull().default([]),
     /** Order on the map, which gives each place its number. */
     sortOrder: integer('sort_order').notNull().default(0),
     createdAt: timestamp('created_at').notNull().defaultNow(),

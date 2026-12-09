@@ -8,7 +8,17 @@ import { MediaPicker } from '#/components/admin/MediaLibrary'
 import { Alert, Card, Field, Toggle, buttonClass, errorMessage, inputClass } from '#/components/admin/ui'
 import { categoryTree, useCategories } from '#/data/categories'
 import { categoryType, isListType } from '#/lib/category-types'
-import { MONTH_WEEKS, RECURRENCES, RECURRENCE_IDS, formatMonthWeeks, formatRecurrence, weekOfMonth, weekday } from '#/lib/event-dates'
+import {
+  MONTH_WEEKS,
+  RECURRENCES,
+  RECURRENCE_IDS,
+  WEEK_DAYS,
+  formatMonthWeeks,
+  formatRecurrence,
+  weekOfMonth,
+  weekday,
+  weekdayName,
+} from '#/lib/event-dates'
 import { poiInputFor, slugify } from '#/lib/poi-input'
 import { createPoi, updatePoi } from '#/server/pois'
 
@@ -45,7 +55,7 @@ type Values = Record<
   | 'recurrence'
   | 'recurrenceUntil',
   string
-> & { lat: number | null; lon: number | null; featured: boolean; showOnMap: boolean; published: boolean; allDay: boolean; sortOrder: number; recurrenceWeeks: number[]; ownPhoto: boolean }
+> & { lat: number | null; lon: number | null; featured: boolean; showOnMap: boolean; published: boolean; allDay: boolean; sortOrder: number; recurrenceWeeks: number[]; recurrenceDays: number[]; ownPhoto: boolean }
 
 /** Date ⇄ value of a datetime-local input (or a date input, with `dateOnly`), in the editor's time zone. */
 const toLocalInput = (date: Date | null, dateOnly = false) =>
@@ -77,6 +87,7 @@ const initialValues = (poi: AdminPoi | undefined, typeId: string): Values => ({
   recurrence: poi?.recurrence ?? '',
   recurrenceUntil: toLocalInput(poi?.recurrenceUntil ?? null, true),
   recurrenceWeeks: poi?.recurrenceWeeks ?? [],
+  recurrenceDays: poi?.recurrenceDays ?? [],
   lat: poi?.lat ?? null,
   lon: poi?.lon ?? null,
   featured: poi?.featured ?? false,
@@ -171,7 +182,7 @@ export function PoiForm({ category: initialCategory, poi, areas }: PoiFormProps)
     clearError('startsAt', 'endsAt')
   }
 
-  const text = (key: Exclude<keyof Values, 'lat' | 'lon' | 'featured' | 'showOnMap' | 'published' | 'allDay' | 'sortOrder' | 'recurrenceWeeks' | 'ownPhoto'>) => ({
+  const text = (key: Exclude<keyof Values, 'lat' | 'lon' | 'featured' | 'showOnMap' | 'published' | 'allDay' | 'sortOrder' | 'recurrenceWeeks' | 'recurrenceDays' | 'ownPhoto'>) => ({
     id: key,
     value: values[key] as string,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(key, e.target.value),
@@ -186,8 +197,12 @@ export function PoiForm({ category: initialCategory, poi, areas }: PoiFormProps)
     recurrence: (values.recurrence || null) as RecurrenceId | null,
     recurrenceUntil: fromLocalInput(values.recurrenceUntil),
     recurrenceWeeks: values.recurrenceWeeks,
+    recurrenceDays: values.recurrenceDays,
   })
   const startDate = fromLocalInput(values.startsAt)
+  const startDay = startDate ? weekday(startDate) : null
+  /** The days it repeats on: the start's, always, and the others chosen. */
+  const repeatDays = WEEK_DAYS.filter((day) => day === startDay || values.recurrenceDays.includes(day))
 
   /** Choosing "by week of the month" starts from the week of the first date. */
   const setRecurrence = (recurrence: string) => {
@@ -198,6 +213,8 @@ export function PoiForm({ category: initialCategory, poi, areas }: PoiFormProps)
     })
     clearError('recurrence', 'recurrenceWeeks')
   }
+  const toggleDay = (day: number) =>
+    set('recurrenceDays', values.recurrenceDays.includes(day) ? values.recurrenceDays.filter((d) => d !== day) : [...values.recurrenceDays, day])
   const toggleWeek = (week: number) =>
     set('recurrenceWeeks', values.recurrenceWeeks.includes(week) ? values.recurrenceWeeks.filter((w) => w !== week) : [...values.recurrenceWeeks, week])
 
@@ -349,14 +366,39 @@ export function PoiForm({ category: initialCategory, poi, areas }: PoiFormProps)
                 </Field>
               )}
             </div>
+            {(values.recurrence === 'weekly' || values.recurrence === 'monthlyWeekday') && (
+              <fieldset className="mt-4">
+                <legend className="text-sm font-semibold">Quali giorni della settimana</legend>
+                <p className="mt-0.5 text-xs font-light text-ink/70">
+                  {startDay !== null
+                    ? `Il ${weekdayName(startDay)} della data di inizio c'è sempre: aggiungi gli altri giorni.`
+                    : 'Scegli prima la data di inizio: il suo giorno della settimana c’è sempre.'}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {WEEK_DAYS.map((day) => {
+                    const fixed = day === startDay
+                    const on = repeatDays.includes(day)
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        aria-pressed={on}
+                        disabled={fixed}
+                        title={fixed ? 'Il giorno della data di inizio' : undefined}
+                        onClick={() => toggleDay(day)}
+                        className={`rounded-full px-3 py-1.5 text-sm font-semibold capitalize ring-1 transition disabled:cursor-default ${on ? 'bg-teal text-white ring-teal' : 'ring-ink/20 hover:ring-teal'}`}
+                      >
+                        {weekdayName(day)}
+                      </button>
+                    )
+                  })}
+                </div>
+                {errors.recurrenceDays && <p className="mt-1 text-xs font-semibold text-coral-dark">{errors.recurrenceDays}</p>}
+              </fieldset>
+            )}
             {values.recurrence === 'monthlyWeekday' && (
               <fieldset className="mt-4">
                 <legend className="text-sm font-semibold">Quali settimane del mese</legend>
-                <p className="mt-0.5 text-xs font-light text-ink/70">
-                  {startDate
-                    ? `Il giorno della settimana è quello della data di inizio (${startDate.toLocaleDateString('it-IT', { weekday: 'long' })}).`
-                    : 'Scegli prima la data di inizio: il giorno della settimana è il suo.'}
-                </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {MONTH_WEEKS.map((week) => {
                     const on = values.recurrenceWeeks.includes(week)
@@ -368,7 +410,7 @@ export function PoiForm({ category: initialCategory, poi, areas }: PoiFormProps)
                         onClick={() => toggleWeek(week)}
                         className={`rounded-full px-3 py-1.5 text-sm font-semibold ring-1 transition ${on ? 'bg-teal text-white ring-teal' : 'ring-ink/20 hover:ring-teal'}`}
                       >
-                        {startDate ? formatMonthWeeks([week], weekday(startDate)) : week === -1 ? 'ultima settimana' : `${week}ª settimana`}
+                        {repeatDays.length === 1 ? formatMonthWeeks([week], repeatDays) : week === -1 ? 'ultima settimana' : `${week}ª settimana`}
                       </button>
                     )
                   })}

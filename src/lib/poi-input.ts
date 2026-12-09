@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { detailsSchema } from '#/lib/category-types'
-import { MONTH_WEEKS, RECURRENCE_IDS } from '#/lib/event-dates'
+import { MONTH_WEEKS, RECURRENCE_IDS, WEEK_DAYS, weekday } from '#/lib/event-dates'
 import { gallerySchema, linksSchema, photoCreditSchema, trackSchema } from '#/lib/media'
 
 import type { CategoryType } from '#/lib/category-types'
@@ -38,6 +38,8 @@ const poiFields = z.object({
   recurrence: z.enum(RECURRENCE_IDS).nullable(),
   recurrenceUntil: z.date().nullable(),
   recurrenceWeeks: z.array(z.number().int().refine((week) => (MONTH_WEEKS as readonly number[]).includes(week), 'Settimana non valida')),
+  /** For weekly and monthly-by-week events: the days of the week, 0 Sunday. */
+  recurrenceDays: z.array(z.number().int().min(0, 'Giorno non valido').max(6, 'Giorno non valido')).max(7),
   gallery: gallerySchema,
   links: linksSchema,
   track: trackSchema.nullable(),
@@ -77,11 +79,19 @@ export const poiInputFor = (type: CategoryType) =>
       recurrence: type.dates ? poi.recurrence : null,
       recurrenceUntil: type.dates && poi.recurrence ? poi.recurrenceUntil : null,
       recurrenceWeeks: type.dates && poi.recurrence === 'monthlyWeekday' ? [...new Set(poi.recurrenceWeeks)] : [],
+      // The day of the start is always one of them; alone, it needs no list.
+      recurrenceDays: type.dates && poi.startsAt && (poi.recurrence === 'weekly' || poi.recurrence === 'monthlyWeekday') ? repeatDaysOf(poi.startsAt, poi.recurrenceDays) : [],
       address: type.contacts.includes('address') ? poi.address : null,
       phone: type.contacts.includes('phone') ? poi.phone : null,
       email: type.contacts.includes('email') ? poi.email : null,
       website: type.contacts.includes('website') ? poi.website : null,
     }))
+
+/** The days to store: the start's and the others, in calendar order; just the start's is stored as none. */
+function repeatDaysOf(startsAt: Date, days: number[]) {
+  const all = WEEK_DAYS.filter((day) => day === weekday(startsAt) || days.includes(day))
+  return all.length > 1 ? all : []
+}
 
 /** "Osteria del Borgo" → "osteria-del-borgo" */
 export const slugify = (text: string) =>

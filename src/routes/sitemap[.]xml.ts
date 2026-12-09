@@ -53,6 +53,7 @@ export const Route = createFileRoute('/sitemap.xml')({
               recurrence: pois.recurrence,
               recurrenceUntil: pois.recurrenceUntil,
               recurrenceWeeks: pois.recurrenceWeeks,
+              recurrenceDays: pois.recurrenceDays,
             })
             .from(pois)
             .where(eq(pois.published, true))

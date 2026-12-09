@@ -39,6 +39,7 @@ export interface Poi {
   recurrence: RecurrenceId | null
   recurrenceUntil: Date | null
   recurrenceWeeks: number[]
+  recurrenceDays: number[]
   /** Photos of the place's page, in order. */
   gallery: GalleryPhoto[]
   /** Pages about the place elsewhere, each with its name. */

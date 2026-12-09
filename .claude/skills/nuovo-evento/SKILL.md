@@ -37,7 +37,8 @@ Facoltativi:
 | `endsAt` | Stesso formato di `startsAt`; per eventi di più giorni con `allDay`, l'ultimo giorno |
 | `allDay` | `true` per eventi senza orario (default `false`) |
 | `recurrence` | `daily`, `weekly`, `monthly` (stesso giorno del mese), `monthlyWeekday` (es. 1° sabato), `yearly`. Verifica i valori in `src/lib/event-dates.ts` (`RECURRENCES`) |
-| `recurrenceWeeks` | Solo con `monthlyWeekday`: settimane del mese `1`–`4`, `-1` per l'ultima. Il giorno è quello di `startsAt` |
+| `recurrenceWeeks` | Solo con `monthlyWeekday`: settimane del mese `1`–`4`, `-1` per l'ultima. I giorni sono quello di `startsAt` più `recurrenceDays` |
+| `recurrenceDays` | Con `weekly` o `monthlyWeekday`: altri giorni della settimana oltre a quello di `startsAt`, `0` domenica … `6` sabato. Es. ogni sabato e domenica: `startsAt` di sabato, `recurrence: "weekly"`, `recurrenceDays: [6, 0]` |
 | `recurrenceUntil` | Ultimo giorno delle ripetizioni, `"2027-06-30"` |
 | `lat`, `lon` | Coordinate del luogo, solo se sicure. Senza, l'evento non appare sulla mappa |
 | `address` | Es. `"Piazza San Bernardino, Camaiore"` |
