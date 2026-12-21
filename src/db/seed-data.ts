@@ -24,7 +24,7 @@ const recipes = (label: string): SeedCategory => ({ label, type: 'recipe', singu
 const products = (label: string): SeedCategory => ({ label, type: 'product', singular: 'prodotto' })
 const producers = (label: string): SeedCategory => ({ label, type: 'producer', singular: 'produttore' })
 
-/** Top-level categories of each section, all lists of categories, with the subcategories their places go in. */
+/** Top-level categories of each section, lists of categories with the subcategories their places go in, except Aneddoti, which holds its own. */
 export const seedCategories: Record<CategorySectionId, (string | SeedCategory)[]> = {
   scopri: [
     { label: 'Borghi', children: [places('Borghi di collina'), places('Borghi delle Apuane')] },
@@ -40,6 +40,7 @@ export const seedCategories: Record<CategorySectionId, (string | SeedCategory)[]
         { label: 'Arrampicata', type: 'climbing', singular: 'falesia' },
       ],
     },
+    { label: 'Aneddoti', type: 'place', singular: 'aneddoto' },
   ],
   vivi: ['Esperienze', 'Itinerari culturali', 'Eventi', 'Mercati'],
   gusta: [
