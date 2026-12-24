@@ -249,7 +249,7 @@ export function PoiList({ items }: { items: Poi[] }) {
                   {poi.name}
                 </span>
                 <span className="mt-1 block font-serif italic text-coral">{poi.summary}</span>
-                <span className="mt-2 block text-sm font-normal leading-relaxed">{poi.description}</span>
+                <span className="mt-2 block text-base font-normal leading-relaxed">{poi.description}</span>
                 <span className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-teal">
                   Scopri di più
                   <span className="transition-transform group-hover:translate-x-1">→</span>

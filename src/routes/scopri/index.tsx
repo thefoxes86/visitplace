@@ -9,7 +9,7 @@ const INTRO =
 export const Route = createFileRoute('/scopri/')({
   head: () =>
     seo({
-      title: 'Scopri',
+      title: 'Cosa vedere a Camaiore',
       description:
         'Cosa vedere a Camaiore: borghi, musei, chiese romaniche, luoghi storici, trekking sulle Apuane, natura e il mare del Lido.',
       path: '/scopri',

@@ -161,7 +161,7 @@ function ItemList({ items }: { items: InfoItem[] }) {
           </span>
           <div>
             <dt className="font-semibold text-teal">{item.title}</dt>
-            <dd className="mt-1 text-sm font-normal leading-relaxed">{item.text}</dd>
+            <dd className="mt-1 text-base font-normal leading-relaxed">{item.text}</dd>
           </div>
         </div>
       ))}

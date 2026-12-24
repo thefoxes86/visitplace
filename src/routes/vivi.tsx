@@ -9,8 +9,9 @@ const INTRO =
 export const Route = createFileRoute('/vivi')({
   head: () =>
     seo({
-      title: 'Vivi',
-      description: INTRO,
+      title: 'Cosa fare a Camaiore',
+      description:
+        'Cosa fare a Camaiore tutto l\'anno: esperienze, itinerari culturali, mercati, feste ed eventi, dal centro storico al Lido.',
       path: '/vivi',
       jsonLd: breadcrumbs([['Vivi', '/vivi']]),
     }),

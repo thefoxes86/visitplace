@@ -9,8 +9,9 @@ const INTRO =
 export const Route = createFileRoute('/gusta')({
   head: () =>
     seo({
-      title: 'Gusta',
-      description: INTRO,
+      title: 'Cosa mangiare a Camaiore',
+      description:
+        'Cosa mangiare a Camaiore: tordelli, scarpaccia, torta di pepe, mortadella, olio e miele. Ricette, prodotti tipici e produttori.',
       path: '/gusta',
       jsonLd: breadcrumbs([['Gusta', '/gusta']]),
     }),
