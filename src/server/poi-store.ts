@@ -1,5 +1,5 @@
 /**
- * Saving places, shared by the admin's server functions and /api/events.
+ * Saving places, shared by the admin's server functions, /api/events and /api/pois.
  * Server only: import it from handlers, never from code that also runs in the browser.
  */
 import { eq, inArray, like, max } from 'drizzle-orm'
@@ -30,7 +30,7 @@ export async function validateForCategory(input: PoiInput) {
   return { ...parsed.data, extraCategories: extra }
 }
 
-/** Checks a new place against its category and saves it, last in map order unless it has its own. Used by the admin and /api/events. */
+/** Checks a new place against its category and saves it, last in map order unless it has its own. */
 export async function insertPoi(input: PoiInput) {
   const data = await validateForCategory(input)
   const [existing] = await db.select({ id: pois.id }).from(pois).where(eq(pois.id, data.id))
@@ -40,7 +40,7 @@ export async function insertPoi(input: PoiInput) {
   return { id: data.id }
 }
 
-/** Checks a place against its category and saves the changes. Used by the admin and /api/events. */
+/** Checks a place against its category and saves the changes. */
 export async function updateStoredPoi(input: PoiInput) {
   const { id, ...data } = await validateForCategory(input)
   const updated = await db.update(pois).set(data).where(eq(pois.id, id)).returning({ id: pois.id })

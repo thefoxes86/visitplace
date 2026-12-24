@@ -4,7 +4,7 @@ import { CATEGORY_SECTION_IDS } from '#/data/sections'
 import { CATEGORY_TYPE_IDS } from '#/lib/category-types'
 
 /** Admin pages a category slug would hide: /admin/<slug>. */
-const RESERVED_SLUGS = ['categorie', 'sezione', 'impostazioni', 'utenti', 'login', 'nuovo', 'nuova']
+const RESERVED_SLUGS = ['categorie', 'sezione', 'impostazioni', 'utenti', 'articoli', 'login', 'nuovo', 'nuova']
 
 const slug = z
   .string()

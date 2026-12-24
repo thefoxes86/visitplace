@@ -93,6 +93,17 @@ export const updatePoi = createServerFn({ method: 'POST' })
   .validator(poiInput)
   .handler(({ data }) => updateStoredPoi(data))
 
+/** Publishes a draft as it is saved, with the same checks as the form. */
+export const approvePoi = createServerFn({ method: 'POST' })
+  .middleware([requireEditor])
+  .validator(z.object({ id: z.string() }))
+  .handler(async ({ data }) => {
+    const [draft] = await db.select().from(pois).where(eq(pois.id, data.id))
+    if (!draft) throw new Error('Contenuto non trovato')
+    const { createdAt: _created, updatedAt: _updated, ...stored } = draft
+    return updateStoredPoi({ ...stored, published: true })
+  })
+
 export const deletePoi = createServerFn({ method: 'POST' })
   .middleware([requireEditor])
   .validator(z.object({ id: z.string() }))

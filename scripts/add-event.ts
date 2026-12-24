@@ -1,13 +1,16 @@
 /**
- * Sends events to /api/events of the site, local or online.
+ * Sends events to /api/events of the site, local or online, or places of any type to /api/pois.
  *
  *   npm run event:add -- --list            event categories and upcoming events
  *   npm run event:add -- evento.json       adds the event in the file (or a JSON array of events)
  *   npm run event:add -- -                 reads the JSON from stdin
  *   npm run event:add -- --update file.json  changes events by `id`: only the fields in the file
  *
+ * `npm run poi:add` takes the same arguments for places of any type: --list gives the categories,
+ * the fields of each type and every place (README.md, "API").
+ *
  * Reads EVENTS_API_URL (default http://localhost:3000) and EVENTS_API_TOKEN from .env.local.
- * The fields are described in .claude/skills/nuovo-evento/SKILL.md.
+ * The fields of events are described in .claude/skills/nuovo-evento/SKILL.md.
  */
 import { readFileSync } from 'node:fs'
 
@@ -18,15 +21,18 @@ if (!token) {
   process.exit(1)
 }
 
-const update = process.argv[2] === '--update'
-const arg = process.argv[update ? 3 : 2]
+const args = process.argv.slice(2)
+const pois = args[0] === '--pois'
+if (pois) args.shift()
+const update = args[0] === '--update'
+const arg = args[update ? 1 : 0]
 if (!arg) {
-  console.error('Uso: npm run event:add -- --list | [--update] <file.json> | -')
+  console.error(`Uso: npm run ${pois ? 'poi' : 'event'}:add -- --list | [--update] <file.json> | -`)
   process.exit(1)
 }
 
 async function call(method: 'GET' | 'POST' | 'PATCH', body?: unknown) {
-  const response = await fetch(`${base}/api/events`, {
+  const response = await fetch(`${base}/api/${pois ? 'pois' : 'events'}`, {
     method,
     headers: { authorization: `Bearer ${token}`, ...(body !== undefined && { 'content-type': 'application/json' }) },
     body: body === undefined ? undefined : JSON.stringify(body),

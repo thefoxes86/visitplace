@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:eventbrite.it)",
+      "WebFetch(domain:lanazione.it)",
+      "WebFetch(domain:versiliapost.it)",
+      "WebFetch(domain:michelangelobuonarrotietornato.com)",
+      "WebFetch(domain:eventiesagre.it)",
+      "WebFetch(domain:visitversilia.net)"
+    ]
+  }
+}

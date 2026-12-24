@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Outlet, createFileRoute, redirect, useParams, useRouter } from '@tanstack/react-router'
 
-import { contactMessagesQuery } from '#/components/admin/queries'
+import { adminPoisQuery, contactMessagesQuery } from '#/components/admin/queries'
 import { Skyline } from '#/components/Skyline'
 import { AllCategories, sectionOf, useCategories } from '#/data/categories'
 import { sections } from '#/data/sections'
@@ -41,6 +41,8 @@ function AdminLayout() {
   const queryClient = useQueryClient()
   const [open, setOpen] = useState(false)
   const unread = useQuery({ ...contactMessagesQuery, select: (messages) => messages.filter((m) => !m.read).length }).data ?? 0
+
+  const drafts = useQuery({ ...adminPoisQuery, select: (pois) => pois.filter((poi) => !poi.published).length }).data ?? 0
 
   async function signOut() {
     await authClient.signOut()
@@ -94,6 +96,15 @@ function AdminLayout() {
             </Link>
           ))}
           <p className="mt-5 px-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-mint">Contenuti</p>
+          <Link to="/admin/articoli" activeProps={activeNavLink} onClick={close} className={navLink}>
+            <span aria-hidden className="grid size-5 place-items-center">✎</span>
+            Articoli
+            {drafts > 0 && (
+              <span aria-label={`${drafts} da approvare`} className="ml-auto rounded-full bg-coral px-2 py-0.5 text-xs font-bold text-white">
+                {drafts}
+              </span>
+            )}
+          </Link>
           <Link to="/admin/itinerari" activeProps={activeNavLink} onClick={close} className={navLink}>
             <span aria-hidden className="grid size-5 place-items-center">⤳</span>
             Itinerari

@@ -23,6 +23,7 @@ import { Route as ViviRouteImport } from './routes/vivi'
 import { Route as AdminPanelRouteImport } from './routes/admin/_panel'
 import { Route as AdminLoginRouteImport } from './routes/admin/login'
 import { Route as ApiEventsRouteImport } from './routes/api/events'
+import { Route as ApiPoisRouteImport } from './routes/api/pois'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
 import { Route as CategorieSlugRouteImport } from './routes/categorie/$slug'
 import { Route as ItinerariIndexRouteImport } from './routes/itinerari/index'
@@ -31,6 +32,7 @@ import { Route as LuoghiPoiIdRouteImport } from './routes/luoghi/$poiId'
 import { Route as ScopriIndexRouteImport } from './routes/scopri/index'
 import { Route as AdminPanelIndexRouteImport } from './routes/admin/_panel/index'
 import { Route as AdminPanelCategoryRouteRouteImport } from './routes/admin/_panel/$category/route'
+import { Route as AdminPanelArticoliRouteImport } from './routes/admin/_panel/articoli'
 import { Route as AdminPanelCategorieRouteRouteImport } from './routes/admin/_panel/categorie/route'
 import { Route as AdminPanelImpostazioniRouteImport } from './routes/admin/_panel/impostazioni'
 import { Route as AdminPanelMediaRouteImport } from './routes/admin/_panel/media'
@@ -119,6 +121,11 @@ const ApiEventsRoute = ApiEventsRouteImport.update({
   path: '/api/events',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPoisRoute = ApiPoisRouteImport.update({
+  id: '/api/pois',
+  path: '/api/pois',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiUploadRoute = ApiUploadRouteImport.update({
   id: '/api/upload',
   path: '/api/upload',
@@ -157,6 +164,11 @@ const AdminPanelIndexRoute = AdminPanelIndexRouteImport.update({
 const AdminPanelCategoryRouteRoute = AdminPanelCategoryRouteRouteImport.update({
   id: '/$category',
   path: '/$category',
+  getParentRoute: () => AdminPanelRoute,
+} as any)
+const AdminPanelArticoliRoute = AdminPanelArticoliRouteImport.update({
+  id: '/articoli',
+  path: '/articoli',
   getParentRoute: () => AdminPanelRoute,
 } as any)
 const AdminPanelCategorieRouteRoute =
@@ -266,6 +278,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminPanelRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
   '/api/events': typeof ApiEventsRoute
+  '/api/pois': typeof ApiPoisRoute
   '/api/upload': typeof ApiUploadRoute
   '/categorie/$slug': typeof CategorieSlugRoute
   '/itinerari/$id': typeof ItinerariIdRoute
@@ -274,6 +287,7 @@ export interface FileRoutesByFullPath {
   '/scopri/': typeof ScopriIndexRoute
   '/admin/$category': typeof AdminPanelCategoryRouteRouteWithChildren
   '/admin/categorie': typeof AdminPanelCategorieRouteRouteWithChildren
+  '/admin/articoli': typeof AdminPanelArticoliRoute
   '/admin/impostazioni': typeof AdminPanelImpostazioniRoute
   '/admin/media': typeof AdminPanelMediaRoute
   '/admin/messaggi': typeof AdminPanelMessaggiRoute
@@ -306,12 +320,14 @@ export interface FileRoutesByTo {
   '/vivi': typeof ViviRoute
   '/admin/login': typeof AdminLoginRoute
   '/api/events': typeof ApiEventsRoute
+  '/api/pois': typeof ApiPoisRoute
   '/api/upload': typeof ApiUploadRoute
   '/categorie/$slug': typeof CategorieSlugRoute
   '/itinerari/$id': typeof ItinerariIdRoute
   '/luoghi/$poiId': typeof LuoghiPoiIdRoute
   '/itinerari': typeof ItinerariIndexRoute
   '/scopri': typeof ScopriIndexRoute
+  '/admin/articoli': typeof AdminPanelArticoliRoute
   '/admin/impostazioni': typeof AdminPanelImpostazioniRoute
   '/admin/media': typeof AdminPanelMediaRoute
   '/admin/messaggi': typeof AdminPanelMessaggiRoute
@@ -346,6 +362,7 @@ export interface FileRoutesById {
   '/admin/_panel': typeof AdminPanelRouteWithChildren
   '/admin/login': typeof AdminLoginRoute
   '/api/events': typeof ApiEventsRoute
+  '/api/pois': typeof ApiPoisRoute
   '/api/upload': typeof ApiUploadRoute
   '/categorie/$slug': typeof CategorieSlugRoute
   '/itinerari/$id': typeof ItinerariIdRoute
@@ -354,6 +371,7 @@ export interface FileRoutesById {
   '/scopri/': typeof ScopriIndexRoute
   '/admin/_panel/$category': typeof AdminPanelCategoryRouteRouteWithChildren
   '/admin/_panel/categorie': typeof AdminPanelCategorieRouteRouteWithChildren
+  '/admin/_panel/articoli': typeof AdminPanelArticoliRoute
   '/admin/_panel/impostazioni': typeof AdminPanelImpostazioniRoute
   '/admin/_panel/media': typeof AdminPanelMediaRoute
   '/admin/_panel/messaggi': typeof AdminPanelMessaggiRoute
@@ -389,6 +407,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/login'
     | '/api/events'
+    | '/api/pois'
     | '/api/upload'
     | '/categorie/$slug'
     | '/itinerari/$id'
@@ -397,6 +416,7 @@ export interface FileRouteTypes {
     | '/scopri/'
     | '/admin/$category'
     | '/admin/categorie'
+    | '/admin/articoli'
     | '/admin/impostazioni'
     | '/admin/media'
     | '/admin/messaggi'
@@ -429,12 +449,14 @@ export interface FileRouteTypes {
     | '/vivi'
     | '/admin/login'
     | '/api/events'
+    | '/api/pois'
     | '/api/upload'
     | '/categorie/$slug'
     | '/itinerari/$id'
     | '/luoghi/$poiId'
     | '/itinerari'
     | '/scopri'
+    | '/admin/articoli'
     | '/admin/impostazioni'
     | '/admin/media'
     | '/admin/messaggi'
@@ -468,6 +490,7 @@ export interface FileRouteTypes {
     | '/admin/_panel'
     | '/admin/login'
     | '/api/events'
+    | '/api/pois'
     | '/api/upload'
     | '/categorie/$slug'
     | '/itinerari/$id'
@@ -476,6 +499,7 @@ export interface FileRouteTypes {
     | '/scopri/'
     | '/admin/_panel/$category'
     | '/admin/_panel/categorie'
+    | '/admin/_panel/articoli'
     | '/admin/_panel/impostazioni'
     | '/admin/_panel/media'
     | '/admin/_panel/messaggi'
@@ -510,6 +534,7 @@ export interface RootRouteChildren {
   AdminPanelRoute: typeof AdminPanelRouteWithChildren
   AdminLoginRoute: typeof AdminLoginRoute
   ApiEventsRoute: typeof ApiEventsRoute
+  ApiPoisRoute: typeof ApiPoisRoute
   ApiUploadRoute: typeof ApiUploadRoute
   CategorieSlugRoute: typeof CategorieSlugRoute
   ItinerariIdRoute: typeof ItinerariIdRoute
@@ -619,6 +644,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiEventsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/pois': {
+      id: '/api/pois'
+      path: '/api/pois'
+      fullPath: '/api/pois'
+      preLoaderRoute: typeof ApiPoisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/upload': {
       id: '/api/upload'
       path: '/api/upload'
@@ -673,6 +705,13 @@ declare module '@tanstack/react-router' {
       path: '/$category'
       fullPath: '/admin/$category'
       preLoaderRoute: typeof AdminPanelCategoryRouteRouteImport
+      parentRoute: typeof AdminPanelRoute
+    }
+    '/admin/_panel/articoli': {
+      id: '/admin/_panel/articoli'
+      path: '/articoli'
+      fullPath: '/admin/articoli'
+      preLoaderRoute: typeof AdminPanelArticoliRouteImport
       parentRoute: typeof AdminPanelRoute
     }
     '/admin/_panel/categorie': {
@@ -836,6 +875,7 @@ const AdminPanelCategorieRouteRouteWithChildren =
 interface AdminPanelRouteChildren {
   AdminPanelCategoryRouteRoute: typeof AdminPanelCategoryRouteRouteWithChildren
   AdminPanelCategorieRouteRoute: typeof AdminPanelCategorieRouteRouteWithChildren
+  AdminPanelArticoliRoute: typeof AdminPanelArticoliRoute
   AdminPanelImpostazioniRoute: typeof AdminPanelImpostazioniRoute
   AdminPanelMediaRoute: typeof AdminPanelMediaRoute
   AdminPanelMessaggiRoute: typeof AdminPanelMessaggiRoute
@@ -851,6 +891,7 @@ interface AdminPanelRouteChildren {
 const AdminPanelRouteChildren: AdminPanelRouteChildren = {
   AdminPanelCategoryRouteRoute: AdminPanelCategoryRouteRouteWithChildren,
   AdminPanelCategorieRouteRoute: AdminPanelCategorieRouteRouteWithChildren,
+  AdminPanelArticoliRoute: AdminPanelArticoliRoute,
   AdminPanelImpostazioniRoute: AdminPanelImpostazioniRoute,
   AdminPanelMediaRoute: AdminPanelMediaRoute,
   AdminPanelMessaggiRoute: AdminPanelMessaggiRoute,
@@ -882,6 +923,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminPanelRoute: AdminPanelRouteWithChildren,
   AdminLoginRoute: AdminLoginRoute,
   ApiEventsRoute: ApiEventsRoute,
+  ApiPoisRoute: ApiPoisRoute,
   ApiUploadRoute: ApiUploadRoute,
   CategorieSlugRoute: CategorieSlugRoute,
   ItinerariIdRoute: ItinerariIdRoute,

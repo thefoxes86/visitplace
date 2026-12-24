@@ -21,12 +21,44 @@ npm run dev
 `/admin` manages the contents of the site: events, B&Bs, restaurants and cultural
 places, all stored in the `pois` table (`src/db/schema.ts`). The public pages read
 them through `usePois()`; unpublished entries stay in the admin.
+`/admin/articoli` lists them all, whatever their category: drafts are under
+"Da approvare", where they can be published.
 
 Users are created by an admin in `/admin/utenti` (sign-up is off), with one of two
 roles (`src/lib/permissions.ts`):
 
 - **Amministratore** (`admin`): users and every content
 - **Redattore** (`editor`): contents only
+
+## API
+
+`/api/pois` adds and changes places of any type from outside the backoffice
+(`src/server/pois-api.ts`), with `Authorization: Bearer <EVENTS_API_TOKEN>`:
+
+- `GET`: the categories, the fields of each type (`details`, contacts, dates) and every place
+- `POST`: a new place, a draft unless `published` is true. Required: `category`, `name`,
+  `summary`, `description`, `area`, the dates for events and the type's required `details`
+- `PATCH`: changes by `id`; left out keeps a value, `null` clears it, `details` are merged
+
+Fields the category's type doesn't use are refused. GPX tracks and the category itself
+are changed in the backoffice only.
+
+From the terminal: `npm run poi:add -- --list | <file.json> | --update <file.json>`.
+
+```json
+{
+  "category": "trekking",
+  "name": "Anello di prova",
+  "summary": "Una frase, al massimo 160 caratteri.",
+  "description": "Il testo della pagina.",
+  "area": "Casoli",
+  "lat": 43.95,
+  "lon": 10.32,
+  "details": { "difficulty": "E", "length": 7.5, "loop": true }
+}
+```
+
+`/api/events` remains for events, with `organizer`, `price` and `booking` outside `details`.
 
 Schema changes: edit `src/db/schema.ts`, then `npm run db:generate` and `npm run db:migrate`.
 

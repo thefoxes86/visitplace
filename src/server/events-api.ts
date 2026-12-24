@@ -19,14 +19,16 @@ import { freePoiId, insertPoi, updateStoredPoi } from '#/server/poi-store'
  * - POST: a new event, as a draft unless `published` is true. Same checks as the admin form.
  * - PATCH: changes to an event, by `id`: only the fields sent change; null clears an optional one.
  *
+ * Every other kind of place, and its category's own fields, go through /api/pois (src/server/pois-api.ts).
+ *
  * All need `Authorization: Bearer <EVENTS_API_TOKEN>`; without that variable the API is off.
  */
 
-/** Centre of Camaiore: where an event without coordinates goes, kept off the map. */
-const CENTRE = { lat: 43.9418, lon: 10.3022 }
+/** Centre of Camaiore: where a place without coordinates goes, kept off the map. */
+export const CENTRE = { lat: 43.9418, lon: 10.3022 }
 
 /** "2026-12-08T21:00" or "2026-12-08", on the clock of Camaiore. */
-const wallTime = z.string().transform((value, ctx) => {
+export const wallTime = z.string().transform((value, ctx) => {
   const date = parseWallTime(value.trim())
   if (!date) ctx.addIssue({ code: 'custom', message: 'Usa AAAA-MM-GG o AAAA-MM-GGTHH:MM (ora di Camaiore)' })
   return date ?? new Date(NaN)
@@ -73,7 +75,7 @@ const eventInput = z.object({
 export type EventApiInput = z.input<typeof eventInput>
 
 /** Optional text in a change: null or "" clears it, left out keeps it. */
-const clearableText = z
+export const clearableText = z
   .string()
   .trim()
   .nullable()
@@ -107,7 +109,7 @@ const eventPatch = z.object({
 
 export type EventApiPatch = z.input<typeof eventPatch>
 
-const issues = (error: z.ZodError) =>
+export const issues = (error: z.ZodError) =>
   Response.json({ error: error.issues.map((issue) => `${issue.path.join('.') || 'body'}: ${issue.message}`).join('; ') }, { status: 400 })
 
 const SHA = (value: string) => createHash('sha256').update(value).digest()
@@ -115,7 +117,7 @@ const SHA = (value: string) => createHash('sha256').update(value).digest()
 /** Null when the request carries the token, otherwise the response refusing it. */
 export function unauthorized(request: Request) {
   const token = process.env.EVENTS_API_TOKEN
-  if (!token || token.length < 32) return Response.json({ error: 'API eventi non attiva: manca EVENTS_API_TOKEN (almeno 32 caratteri).' }, { status: 503 })
+  if (!token || token.length < 32) return Response.json({ error: 'API non attiva: manca EVENTS_API_TOKEN (almeno 32 caratteri).' }, { status: 503 })
   const sent = request.headers.get('authorization')?.match(/^Bearer (.+)$/)?.[1] ?? ''
   // Hashed first, so the comparison takes the same time whatever the length.
   if (!timingSafeEqual(SHA(sent), SHA(token))) return Response.json({ error: 'Token non valido' }, { status: 401 })
@@ -237,7 +239,7 @@ export async function createEvent(request: Request) {
 }
 
 /** The stored details with the changes: left out keeps a value, null removes it. */
-function mergeDetails(stored: Record<string, string | number | boolean>, changes: Record<string, string | boolean | null | undefined>) {
+export function mergeDetails(stored: Record<string, string | number | boolean>, changes: Record<string, string | number | boolean | null | undefined>) {
   const details = { ...stored }
   for (const [key, value] of Object.entries(changes)) {
     if (value === null) delete details[key]

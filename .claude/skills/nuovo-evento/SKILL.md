@@ -78,6 +78,6 @@ Con l'`id` dell'evento (da `--list` o dall'indirizzo `/luoghi/<id>`), scrivi un 
 
 ## Errori
 
-- `Token non valido` / `API eventi non attiva`: il token in `.env.local` non coincide con quello del sito (in produzione è la variabile `EVENTS_API_TOKEN` su Vercel).
+- `Token non valido` / `API non attiva`: il token in `.env.local` non coincide con quello del sito (in produzione è la variabile `EVENTS_API_TOKEN` su Vercel).
 - Errori di validazione: il messaggio dice il campo (`summary: ...`); correggi il JSON e rinvia.
 - `fetch failed` in locale: il sito non è avviato (`npm run dev`).
